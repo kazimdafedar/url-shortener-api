@@ -38,20 +38,50 @@ Built by [Kazim Dafedar](https://github.com/kazimdafedar) to complement [expense
 
 ```mermaid
 flowchart TB
-    Client([Client]) -->|POST /api/v1/urls| API[Spring Boot API]
-    Client -->|GET /{code}| API
+    Client([Client]) -->|"POST /api/v1/urls"| API["Spring Boot API"]
+    Client -->|"GET /:code"| API
 
-    API --> RL[Redis Rate Limiter]
-    API --> Cache[Redis Cache]
+    API --> RL["Redis Rate Limiter"]
+    API --> RedisCache["Redis Cache"]
     API --> PG[(PostgreSQL)]
 
-    API -->|async| Analytics[Click Event Writer]
+    API -->|async| Analytics["Click Event Writer"]
     Analytics --> PG
 
-    Cache -->|miss| PG
-    Cache -->|hit| Redirect[302 Redirect]
+    RedisCache -->|miss| PG
+    RedisCache -->|hit| Redirect["302 Redirect"]
     PG --> Redirect
 ```
+
+<details>
+<summary>ASCII diagram (fallback)</summary>
+
+```
+                         ┌─────────┐
+                         │ Client  │
+                         └────┬────┘
+              POST /api/v1/urls │ GET /:code
+                              ▼
+                    ┌──────────────────┐
+                    │ Spring Boot API  │
+                    └────────┬─────────┘
+         ┌───────────────────┼───────────────────┐
+         │                   │                   │
+         ▼                   ▼                   ▼
+┌─────────────────┐  ┌─────────────────┐  ┌──────────────┐
+│ Redis Rate      │  │ Redis Cache     │  │ PostgreSQL   │
+│ Limiter         │  └────────┬────────┘  └──────▲───────┘
+└─────────────────┘           │                  │
+                         miss │ hit              │
+                              ▼                  │
+                    ┌─────────────────┐          │
+                    │ 302 Redirect    │◄─────────┘
+                    └─────────────────┘
+
+Spring Boot API ──async──► Click Event Writer ──► PostgreSQL
+```
+
+</details>
 
 ### Request flow — redirect (hot path)
 
